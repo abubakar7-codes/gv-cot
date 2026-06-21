@@ -1,0 +1,131 @@
+# Render Blueprint for GV-CoT Streamlit Application
+# ===================================================
+# This file defines a Render web service with:
+# - Docker build (from Dockerfile)
+# - Persistent disk for model & data files (mounted at /data)
+# - Environment variables for DATA_DIR and HuggingFace repo configuration
+#
+# Deploy with:
+#   1. Push this file to your repo
+#   2. Create a new Render Blueprint from this repo
+#   3. Set environment variables before deploying
+#
+# Reference: https://docs.render.com/infrastructure-as-code
+
+services:
+  - type: web
+    name: gvcot-streamlit
+    runtime: docker
+    
+    # Build and deploy
+    buildCommand: # Docker build is automatic
+    startCommand: # CMD in Dockerfile runs automatically
+    
+    # Port and health check
+    port: 8501
+    healthCheckPath: /_stcore/health
+    
+    # Resource limits (adjust as needed for your budget)
+    plan: standard
+    numInstances: 1
+    
+    # Environment variables
+    # Set these in Render dashboard or via redeploy:
+    env:
+      - key: PORT
+        value: "8501"
+      - key: DATA_DIR
+        value: "/data"
+        # Points to the persistent disk mount path.
+        # Must match the mount path in the disk configuration below.
+      - key: HF_REPO_ID
+        value: "gvcot/models"
+        # HuggingFace Hub repository containing:
+        #   - gat_best.pt (model weights)
+        #   - cot_chains.json (HotpotQA CoT chains)
+        #   - musique_cot_chains.json (MuSiQue CoT chains)
+        # If not public, set HUGGING_FACE_HUB_TOKEN in secrets.
+      - key: STREAMLIT_SERVER_HEADLESS
+        value: "true"
+      - key: STREAMLIT_SERVER_ENABLECORS
+        value: "false"
+      - key: STREAMLIT_LOGGER_LEVEL
+        value: "info"
+    
+    # Secrets (optional, for private HF repos)
+    # If HF_REPO_ID points to a private repo, set this:
+    # envFrom:
+    #   - secret: HUGGING_FACE_HUB_TOKEN
+
+    # Persistent disk for data & models
+    disk:
+      name: gvcot-data
+      mountPath: /data
+      sizeGB: 2
+      # sizeGB: 2 covers:
+      #   - gat_best.pt: ~50 MB
+      #   - cot_chains.json: ~145 MB
+      #   - musique_cot_chains.json: ~38 MB
+      #   - samples and cache: ~50 MB
+      # Total ~280 MB; 2 GB provides headroom for cache and future data.
+      # Increase to 5 or 10 if you add more datasets.
+
+    # Autoscaling (optional; disable if on free tier)
+    autoDeploy: true
+    # Set the repo, branch, and rootDir in Render dashboard
+    # or by updating the `.render.yaml` in your repo
+
+# ===================================================
+# SETUP INSTRUCTIONS
+# ===================================================
+#
+# 1. PREPARE YOUR REPO:
+#    - Ensure Dockerfile, requirements.txt, and this file are in the root
+#    - All source code is in the repo (except /data files)
+#
+# 2. CREATE A RENDER ACCOUNT:
+#    - Sign up at https://render.com
+#
+# 3. CONNECT YOUR GITHUB REPO:
+#    - In Render dashboard, create a new "Web Service"
+#    - Select "Deploy an existing repo" → your GitHub repo
+#    - Render will auto-detect this render.yaml
+#
+# 4. CONFIGURE ENVIRONMENT:
+#    - Set HF_REPO_ID to your HuggingFace Hub repo containing model/data files
+#    - If repo is private, add HUGGING_FACE_HUB_TOKEN to secrets
+#    - Keep HF_REPO_ID as a non-secret env var if the repo is public
+#
+# 5. DEPLOY:
+#    - Click "Create Web Service"
+#    - Render will:
+#      a) Build Docker image from Dockerfile
+#      b) Provision the persistent disk at /data
+#      c) Mount it and start the container
+#      d) Run `streamlit run app.py --server.port=$PORT ...`
+#
+# 6. AFTER FIRST DEPLOY:
+#    - The app will download gat_best.pt, cot_chains.json, etc. from HF on first run
+#    - These are cached on the persistent disk
+#    - Subsequent deploys reuse the cached files (fast restart)
+#
+# ===================================================
+# TROUBLESHOOTING
+# ===================================================
+#
+# - "FileNotFoundError: graph_template.html not found"
+#   → Ensure graph_template.html is in the repo root
+#
+# - "Failed to download from HF Hub"
+#   → Check HF_REPO_ID is correct and repo is public (or token is set)
+#
+# - "Permission denied /data"
+#   → Ensure mountPath matches DATA_DIR env var (/data)
+#
+# - Out of memory
+#   → Increase instance type (plan: standard → pro)
+#   → Reduce torch_geometric batch sizes in app.py
+#
+# - Image too large
+#   → Ensure .dockerignore excludes data/ and models/ directories
+#   → Use CPU-only torch via --index-url in Dockerfile

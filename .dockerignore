@@ -1,0 +1,63 @@
+# Ignore large data files that will be downloaded at runtime or mounted from persistent disk
+data/cot_chains.json
+data/musique_cot_chains.json
+data/musique_train.json
+data/hotpotqa_train.json
+data/_st_cache/
+
+# Ignore model weights (will be downloaded from HF Hub)
+models/gat_best.pt
+
+# Ignore Python cache and build artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Ignore version control and development
+.git/
+.gitignore
+.gitattributes
+.github/
+
+# Ignore virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# Ignore IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+*~
+.env
+.env.local
+
+# Ignore test and documentation build artifacts
+results/
+experiments/
+docs/
+.claude/
+
+# Ignore notebooks and cached streamlit data
+.streamlit/
+.streamlit_cache/
